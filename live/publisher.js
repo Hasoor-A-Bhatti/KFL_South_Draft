@@ -151,14 +151,14 @@
 
   function buildPanel() {
     var old = document.getElementById('kflLivePanel'); if (old) old.remove();
-    panel = el('div', 'position:fixed;right:14px;bottom:14px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#0d1a33f2;border:1px solid #3d5a8c;box-shadow:0 8px 24px #0008;font:600 12px/1.25 Inter,"Segoe UI",Arial,sans-serif;color:#e8f2ff;max-width:min(440px,calc(100vw - 28px))');
+    panel = el('div', 'position:fixed;right:14px;bottom:14px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(10,16,34,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(150,180,255,.22);box-shadow:0 14px 36px -12px rgba(0,0,0,.8);font:600 12px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#e8f2ff;max-width:min(440px,calc(100vw - 28px))');
     panel.id = 'kflLivePanel';
     dot = el('span', 'width:11px;height:11px;border-radius:50%;flex:none;background:#64748b');
     var txt = el('div', 'display:flex;flex-direction:column;min-width:0');
     label = el('strong', 'font-size:12px;letter-spacing:.04em;white-space:nowrap');
     detail = el('small', 'font-size:11px;font-weight:500;color:#a9c0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis');
     txt.appendChild(label); txt.appendChild(detail);
-    btn = el('button', 'margin-left:auto;padding:7px 11px;border-radius:8px;border:1px solid #5d84c4;background:#1f4f91;color:#fff;font:700 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap');
+    btn = el('button', 'margin-left:auto;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font:700 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap');
     btn.type = 'button';
     menuBtn = el('button', 'padding:7px 8px;border-radius:8px;border:1px solid #3d5a8c;background:transparent;color:#a9c0e0;font:700 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer');
     menuBtn.type = 'button'; menuBtn.textContent = '⋯'; menuBtn.title = 'Spectator broadcast options';
