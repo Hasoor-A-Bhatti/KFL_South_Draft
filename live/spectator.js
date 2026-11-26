@@ -1,4 +1,4 @@
-/* KFL spectator view. Runs AFTER the draft engine.
+/* KCL spectator view. Runs AFTER the draft engine.
  * Receives the organiser's state (Supabase Realtime, with a CDN-cached polling
  * fallback) and renders it with the engine's own projector scenes, so viewers
  * see exactly what the venue projector shows — animations included.
@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var CFG = window.KFL_LIVE_CONFIG || {};
-  var EVENT = CFG.eventId || 'kfl-south';
+  var EVENT = CFG.eventId || 'kcl-2026-27';
   var STAGE_W = 1600, STAGE_H = 900;
 
   // ---------- engine access (top-level `let`/`const` of the engine script) ----------
@@ -18,7 +18,7 @@
     setSquadPage: function (v) { squadPage = v; },
     getActiveSold: function () { return activeSold; },
     validate: function (o) { return validateLoaded(o); },
-    photos: KFL_PPTX_PHOTOS
+    photos: KCL_PHOTOS // keyed by player id (two players can share a name)
   };
   /* eslint-enable no-undef */
 
@@ -85,7 +85,7 @@
       '#kflWaiting{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:4;background:radial-gradient(ellipse at 50% 30%,#1b2c57,#060a16 70%)}',
       '#kflWaiting.show{display:flex}',
       '#kflWaiting .card{max-width:520px;margin:16px;text-align:center;padding:28px 24px;border-radius:18px;border:1px solid #2f4878;background:#0d1832cc}',
-      '#kflWaiting img{width:92px;height:92px;object-fit:contain;border-radius:8px;background:#000;border:1px solid #40517a}',
+      '#kflWaiting img{width:92px;height:96px;object-fit:contain}',
       '#kflWaiting h1{font-size:22px;margin:16px 0 6px;letter-spacing:.04em}',
       '#kflWaiting p{margin:0;color:#a9c0e0;font-size:14px;line-height:1.5}',
       '#kflRotate{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;display:none;padding:7px 12px;border-radius:999px;background:#13306acc;border:1px solid #3d63a8;font-size:12px;font-weight:700;white-space:nowrap}',
@@ -96,15 +96,15 @@
 
     root = h('div', { id: 'kflSpectator', 'data-kfl-spectator-ui': '' });
     stageBox = h('div', { id: 'kflStageBox' });
-    frame = h('iframe', { id: 'kflStageFrame', title: 'KFL live draft', scrolling: 'no', tabindex: '-1' });
+    frame = h('iframe', { id: 'kflStageFrame', title: 'KCL live draft', scrolling: 'no', tabindex: '-1' });
     stageBox.appendChild(frame);
     chip = h('div', { id: 'kflChip', role: 'status', 'aria-live': 'polite' });
     chipDot = h('i'); chipText = h('span'); chip.appendChild(chipDot); chip.appendChild(chipText);
     waiting = h('div', { id: 'kflWaiting' });
     var logo = '';
-    try { logo = KFL_LOGO; } catch (e) {} // eslint-disable-line no-undef
-    waiting.innerHTML = '<div class="card">' + (logo ? '<img alt="KFL" src="' + logo + '">' : '') +
-      '<h1>KFL SOUTH · LIVE DRAFT</h1><p id="kflWaitingText">Connecting…</p></div>';
+    try { logo = LEAGUE_LOGO; } catch (e) {} // eslint-disable-line no-undef
+    waiting.innerHTML = '<div class="card">' + (logo ? '<img alt="KCL" src="' + logo + '">' : '') +
+      '<h1>KCL DRAFT DAY · LIVE</h1><p id="kflWaitingText">Connecting…</p></div>';
     rotateHint = h('div', { id: 'kflRotate' }, '↻ Rotate your phone for a bigger view');
     root.appendChild(stageBox); root.appendChild(waiting); root.appendChild(chip); root.appendChild(rotateHint);
     var actions = h('div', { id: 'kflActions' });
@@ -157,16 +157,16 @@
 
   /* eslint-disable no-undef */
   function crestImg(tid, cls) {
-    var src = (typeof KFL_TEAM_CRESTS !== 'undefined' && KFL_TEAM_CRESTS[tid]) || '';
+    var src = (typeof TEAM_CRESTS !== 'undefined' && TEAM_CRESTS[tid]) || '';
     return src ? '<img class="' + cls + '" alt="" src="' + esc(src) + '">' : '';
   }
 
   function teamPlayers(s, tid) {
     // Signing order: follow the sale history, then any others.
     var order = {}; (s.history || []).forEach(function (h, i) { if (h.teamId === tid) order[h.playerId] = i; });
-    return s.players.filter(function (p) { return p.teamId === tid; }).sort(function (a, b) {
-      return (order[a.id] === undefined ? 1e9 : order[a.id]) - (order[b.id] === undefined ? 1e9 : order[b.id]);
-    });
+    // Retained players first, then signings in the order they happened.
+    var rank = function (p) { return p.round === 0 ? -1 : (order[p.id] === undefined ? 1e9 : order[p.id]); };
+    return s.players.filter(function (p) { return p.teamId === tid; }).sort(function (a, b) { return rank(a) - rank(b); });
   }
 
   function renderSquads(tabsToo) {
@@ -174,7 +174,7 @@
       if (sqOpen && !haveState) sqBody.innerHTML = '<div class="sq-empty">Waiting for the live draft…</div>';
       return;
     }
-    var s = E.getState(), target = KFL_SQUAD_TARGET || 15;
+    var s = E.getState(), target = SQUAD_MAX || 24;
     if (sqTeam !== 'all' && !s.teams.some(function (t) { return t.id === sqTeam; })) sqTeam = 'all';
 
     // What's happening right now
@@ -220,10 +220,10 @@
       '<div class="sq-stat"><b>' + esc(money(teamRemaining(t.id))) + '</b><span>LEFT</span></div></div>';
     if (!list.length) html += '<div class="sq-empty">No players signed yet.</div>';
     html += list.map(function (p, i) {
-      var photo = p.photo ? '<img class="sq-photo" loading="lazy" alt="" src="' + esc(p.photo) + '">' : '<img class="sq-photo logo" alt="" src="' + esc(KFL_LOGO) + '">';
-      var isNew = newest && newest.playerId === p.id && i === list.length - 1;
-      var meta = [p.position, p.age ? 'Age ' + p.age : '', p.region].filter(Boolean).join(' · ');
-      var price = p.round === 2 ? '<span class="sq-price free">FREE PICK</span>' : '<span class="sq-price">' + esc(money(p.price)) + '</span>';
+      var photo = p.photo ? '<img class="sq-photo" loading="lazy" alt="" src="' + esc(p.photo) + '">' : '<img class="sq-photo logo" alt="" src="' + esc(LEAGUE_LOGO) + '">';
+      var isNew = newest && newest.playerId === p.id;
+      var meta = [p.position, p.age ? 'Age ' + p.age : '', p.region, p.matched ? 'price match' : ''].filter(Boolean).join(' · ');
+      var price = p.round === 0 ? '<span class="sq-price free">RETAINED</span>' : p.round === 2 ? '<span class="sq-price free">ROUND 2 PICK</span>' : '<span class="sq-price">' + esc(money(p.price)) + (p.matched ? ' ↺' : '') + '</span>';
       return '<div class="sq-row"><span class="sq-num">' + (i + 1) + '</span>' + photo +
         '<div class="sq-info"><div class="sq-name"><b>' + esc(p.name) + '</b>' + (isNew ? '<span class="sq-new">LATEST</span>' : '') + '</div><small>' + esc(meta) + '</small></div>' + price + '</div>';
     }).join('');
@@ -325,7 +325,7 @@
     var byId = {}; players.forEach(function (p) { byId[p.id] = p; });
     (live.alloc || []).forEach(function (a) {
       var p = byId[a[0]];
-      if (p && a[1]) { p.teamId = a[1]; p.price = a[2]; p.round = a[3]; }
+      if (p && a[1]) { p.teamId = a[1]; p.price = a[2]; p.round = a[3]; p.matched = !!a[4]; }
     });
     var full = {};
     for (var k in live) full[k] = live[k];
@@ -335,7 +335,7 @@
     var next = E.validate(full);
     next.players.forEach(function (p) {
       var r = rosterById[p.id];
-      var src = (r && r.hasPhoto === false) ? '' : E.photos[p.name];
+      var src = (r && r.hasPhoto === false) ? '' : E.photos[p.id];
       p.photo = src ? abs(src) : '';
     });
     next.autoAdvanceOn = false; // spectators never advance players themselves
@@ -372,7 +372,9 @@
     var newUnsold = (next.unsoldIds || []).filter(function (id) { return prevUnsold.indexOf(id) < 0; });
     var prevMax = 0; prev.players.forEach(function (p) { if (p.teamId) prevMax = Math.max(prevMax, Number(p.price) || 0); });
     var prevTop = topBid(prev), nextTop = topBid(next);
-    return { signed: signed, reversed: reversed, newUnsold: newUnsold, prevMax: prevMax,
+    var pr = prev.pickOrder, nx = next.pickOrder;
+    var newOrder = !!nx && next.roundMode === 2 && (!pr || pr.round !== nx.round || pr.order.join() !== nx.order.join());
+    return { signed: signed, reversed: reversed, newUnsold: newUnsold, prevMax: prevMax, newOrder: newOrder,
       bidUp: prev.selectedPlayerId === next.selectedPlayerId && nextTop > prevTop };
   }
 
@@ -390,15 +392,16 @@
         if (!t) return;
         if (p.round === 2) {
           clearSoldAnimation();
-          var o = overlayAudience('phase-sold', '<div class="kfl-sold-word">FREE PICK</div><div class="kfl-sold-name">' + esc(p.name) +
-            '</div><div class="kfl-sold-amount">0M</div><div class="kfl-sold-team">' + teamCrest(p.teamId, 'kfl-sold-large-crest') + esc(t.name) +
+          var o = overlayAudience('phase-sold', '<div class="kfl-sold-word">PICKED!</div><div class="kfl-sold-name">' + esc(p.name) +
+            '</div><div class="kfl-sold-team">' + teamCrest(p.teamId, 'kfl-sold-large-crest') + esc(t.name) +
             '</div><div class="kfl-sold-captain">ROUND 2 · NO BUDGET DEDUCTION</div>');
           if (o) timed(function () { o.remove(); }, 1700);
+          if (ev.newOrder) setTimeout(playPickOrderReveal, 2150);
           return;
         }
         var count = next.players.filter(function (q) { return q.teamId === p.teamId; }).length;
         var isRecord = ev.prevMax > 0 && Number(p.price) > ev.prevMax;
-        playSoldAnimation(p.id, p.teamId, p.price, true, isRecord, count === KFL_SQUAD_TARGET);
+        playSoldAnimation(p.id, p.teamId, p.price, true, isRecord, count === SQUAD_MAX);
         return;
       }
       if (ev.newUnsold.length === 1 && !ev.signed.length) { playUnsoldAnimation(ev.newUnsold[0]); return; }
@@ -407,6 +410,7 @@
         playReversedAnimation(r.p.name, team ? team.name : 'Team', r.price);
         return;
       }
+      if (ev.newOrder) { playPickOrderReveal(); return; }
       if (ev.bidUp) pulseBid();
     } catch (e) { console.warn('[KFL spectator] animation skipped', e); }
     /* eslint-enable no-undef */

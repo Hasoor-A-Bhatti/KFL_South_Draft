@@ -49,7 +49,7 @@ createServer(async (req, res) => {
     res.end('Server error');
   }
 }).listen(PORT, () => {
-  console.log(`\nKFL local server running`);
+  console.log(`\nKCL local server running`);
   console.log(`  Spectator:  http://localhost:${PORT}/`);
   console.log(`  Organiser:  http://localhost:${PORT}/organiser`);
   console.log(`  Storage:    ${memory ? 'IN-MEMORY test mode (no Supabase keys in .env.local)' : 'Supabase ' + process.env.SUPABASE_URL}`);

@@ -10,13 +10,13 @@ const env = (k) => (process.env[k] || '').trim();
 const URL_ = env('SUPABASE_URL').replace(/\/+$/, '');
 const ANON = env('SUPABASE_ANON_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
 const SECRET = env('SUPABASE_SERVICE_ROLE_KEY') || env('SUPABASE_SECRET_KEY');
-const EVENT = env('KFL_EVENT_ID') || 'kfl-south';
+const EVENT = env('KFL_EVENT_ID') || 'kcl-2026-27';
 let failed = 0;
 const ok = (m) => console.log('  ✔ ' + m);
 const bad = (m, hint) => { failed++; console.log('  ✖ ' + m + (hint ? '\n      → ' + hint : '')); };
 const hdr = (key, extra = {}) => ({ apikey: key, 'Content-Type': 'application/json', ...(key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key }), ...extra });
 
-console.log('\nKFL live setup check\n');
+console.log('\nKCL live setup check\n');
 console.log('Environment (.env.local)');
 if (/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/.test(URL_)) ok('SUPABASE_URL ' + URL_);
 else bad('SUPABASE_URL missing or unusual: "' + URL_ + '"', 'Supabase → Project Settings → API → Project URL');

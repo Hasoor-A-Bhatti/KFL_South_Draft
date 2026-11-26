@@ -1,13 +1,14 @@
 {
-  "name": "kfl-south-draft",
+  "name": "kcl-draft-2026-27",
   "version": "1.0.0",
   "private": true,
-  "description": "KFL South player draft — organiser console with a live spectator view (Vercel + Supabase Realtime).",
+  "description": "KCL Draft Day 2026-27 — cricket player draft organiser console with a live spectator view (Vercel + Supabase Realtime).",
   "type": "module",
   "engines": {
     "node": "22.x"
   },
   "scripts": {
+    "assemble": "node scripts/assemble-kcl.mjs",
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && node scripts/dev-server.mjs",
     "check": "node scripts/check-config.mjs"

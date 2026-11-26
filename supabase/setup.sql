@@ -1,4 +1,4 @@
--- KFL South Draft — live spectator tables.
+-- KCL Draft Day 2026-27 — live spectator tables (table names kept from the KFL edition).
 -- Run once in Supabase → SQL Editor → New query → Run. Safe to run again.
 
 -- Small, frequently-changing draft state (signings, current player, bids, view).
@@ -33,8 +33,8 @@ grant select on public.kfl_live, public.kfl_roster to anon, authenticated;
 grant all    on public.kfl_live, public.kfl_roster to service_role;
 
 -- Seed the rows for the default event id.
-insert into public.kfl_live   (id) values ('kfl-south') on conflict (id) do nothing;
-insert into public.kfl_roster (id) values ('kfl-south') on conflict (id) do nothing;
+insert into public.kfl_live   (id) values ('kcl-2026-27') on conflict (id) do nothing;
+insert into public.kfl_roster (id) values ('kcl-2026-27') on conflict (id) do nothing;
 
 -- Turn on Realtime for the live table.
 do $$
@@ -49,4 +49,4 @@ end $$;
 
 -- Optional: reset before the real event (clears the spectator view only;
 -- the organiser laptop keeps its own saved draft).
--- update public.kfl_live set seq = 0, live = null, roster_hash = null where id = 'kfl-south';
+-- update public.kfl_live set seq = 0, live = null, roster_hash = null where id = 'kcl-2026-27';

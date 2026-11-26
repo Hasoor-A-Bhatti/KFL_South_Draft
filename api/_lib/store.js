@@ -3,7 +3,7 @@
 // Local dev without Supabase keys: an in-memory store (dev server only).
 import { timingSafeEqual } from 'node:crypto';
 
-export const EVENT_ID = (process.env.KFL_EVENT_ID || 'kfl-south').trim();
+export const EVENT_ID = (process.env.KFL_EVENT_ID || 'kcl-2026-27').trim();
 const MAX_BODY_BYTES = 900 * 1024;
 
 const supabaseUrl = () => (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');

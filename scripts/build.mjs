@@ -1,19 +1,21 @@
-// Builds the deployable site into ./public from the original dashboard in ./source.
+// Builds the deployable site into ./public from the KCL draft dashboard.
+// Step 1 assembles source/KCL_Draft_2026-27.html from kcl/ (engine + roster + photos).
 //
 //   public/index.html            Spectator view (read-only, photos as separate cached files)
 //   public/organiser/index.html  Organiser console = original file + live broadcast add-on
 //   public/assets/img/*          Photos/crests/logo extracted for the spectator view
 //   public/vendor/supabase.js    Supabase client (served locally, no third-party CDN)
 //
-// The draft engine itself is NOT modified.
+// The assembled dashboard works fully offline; the live add-on only observes it.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from './env.mjs';
+import { assembleKcl } from './assemble-kcl.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = resolve(ROOT, 'source/KFL_South_Draft_FINAL_187_Players.html');
+const SOURCE = assembleKcl();
 const OUT = resolve(ROOT, 'public');
 loadEnv(ROOT);
 
@@ -23,7 +25,7 @@ const env = (k) => (process.env[k] || '').trim();
 // ---------- config ----------
 const supabaseUrl = env('SUPABASE_URL').replace(/\/+$/, '');
 const supabaseKey = env('SUPABASE_ANON_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
-const eventId = env('KFL_EVENT_ID') || 'kfl-south';
+const eventId = env('KFL_EVENT_ID') || 'kcl-2026-27';
 const publicUrl = env('KFL_PUBLIC_URL') || (env('VERCEL_PROJECT_PRODUCTION_URL') ? 'https://' + env('VERCEL_PROJECT_PRODUCTION_URL') : '');
 
 if (supabaseUrl && !/^https:\/\/[^/]+$/.test(supabaseUrl)) fail('SUPABASE_URL should look like https://abcd1234.supabase.co (got "' + supabaseUrl + '")');
@@ -36,8 +38,8 @@ function decodeRole(k) {
 // ---------- source ----------
 if (!existsSync(SOURCE)) fail('Missing ' + SOURCE);
 const original = readFileSync(SOURCE, 'utf8');
-for (const marker of ['function openAudience(', 'function updateAudience(', 'function validateLoaded(', 'let state=newState(', 'const KFL_PPTX_PHOTOS=', 'let audienceWindow=null']) {
-  if (!original.includes(marker)) fail('The source dashboard no longer contains "' + marker + '". The live add-on was written for the final 187-player edition.');
+for (const marker of ['function openAudience(', 'function updateAudience(', 'function validateLoaded(', 'let state=newState(', 'const KCL_PHOTOS=', 'let audienceWindow=null']) {
+  if (!original.includes(marker)) fail('The source dashboard no longer contains "' + marker + '". The live add-on expects the KCL engine in kcl/engine.html.');
 }
 
 const read = (p) => readFileSync(resolve(ROOT, p), 'utf8');
@@ -76,9 +78,9 @@ let spectator = original.replace(/data:image\/(png|jpe?g|webp|gif|svg\+xml);base
   if (!assets.has(name)) { assets.set(name, buf.length); writeFileSync(resolve(OUT, 'assets/img', name), buf); }
   return '/assets/img/' + name;
 });
-spectator = spectator.replace(/<title>[\s\S]*?<\/title>/, '<title>KFL South Draft · Live</title>');
+spectator = spectator.replace(/<title>[\s\S]*?<\/title>/, '<title>KCL Draft Day 2026–27 · Live</title>');
 spectator = spectator.replace('<meta name="color-scheme" content="dark">',
-  '<meta name="color-scheme" content="dark"><link rel="icon" href="/favicon.png"><meta name="theme-color" content="#060a16"><meta name="robots" content="noindex, nofollow"><meta name="description" content="Live view of the Khuddam Football League South player draft.">');
+  '<meta name="color-scheme" content="dark"><link rel="icon" href="/favicon.webp" type="image/webp"><meta name="theme-color" content="#060a16"><meta name="robots" content="noindex, nofollow"><meta name="description" content="Live view of the Khuddam Cricket League Draft Day 2026–27.">');
 spectator = injectHeadEnd(spectator, '<script>\n' + guardScript(read('live/spectator-boot.js')) + '\n</script>');
 spectator = injectBeforeBodyEnd(spectator,
   configTag({ supabaseUrl, supabaseKey }) +
@@ -96,7 +98,7 @@ if (umd) copyFileSync(umd, resolve(OUT, 'vendor/supabase.js'));
 else writeFileSync(resolve(OUT, 'vendor/supabase.js'), '/* supabase-js not installed: spectators use the backup feed */');
 
 writeFileSync(resolve(OUT, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
-if (existsSync(resolve(ROOT, 'source/KFL_Official_Logo.png'))) copyFileSync(resolve(ROOT, 'source/KFL_Official_Logo.png'), resolve(OUT, 'favicon.png'));
+copyFileSync(resolve(ROOT, 'kcl/assets/crests/logo.webp'), resolve(OUT, 'favicon.webp'));
 
 // ---------- report ----------
 const kb = (n) => (n / 1024).toFixed(0) + ' KB';

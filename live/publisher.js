@@ -1,4 +1,4 @@
-/* KFL live broadcast add-on for the organiser console.
+/* KCL live broadcast add-on for the organiser console.
  * Read-only observer: every 250 ms it looks at the draft `state` and, if
  * anything changed, sends a compact copy to /api/publish. It never modifies
  * the draft, and any network failure is contained here (the draft carries on
@@ -42,6 +42,7 @@
       players: s.players.map(function (p) {
         return {
           id: p.id, name: p.name, age: p.age, region: p.region, position: p.position, majlis: p.majlis,
+          category: p.category, rank: p.rank, role: p.role, stats: p.stats, prevTeamId: p.prevTeamId,
           availability: p.availability, slideNo: p.slideNo, source: p.source, basePrice: p.basePrice,
           photoSettings: p.photoSettings, hasPhoto: !!p.photo
         };
@@ -53,13 +54,13 @@
     var bb = s.bidBoard || {};
     return {
       v: 1,
-      alloc: s.players.map(function (p) { return p.teamId ? [p.id, p.teamId, p.price, p.round] : [p.id]; }),
+      alloc: s.players.map(function (p) { return p.teamId ? [p.id, p.teamId, p.price, p.round, p.matched ? 1 : 0] : [p.id]; }),
       history: (s.history || []).filter(function (h) { return h && h.kind === 'sale'; })
         .map(function (h) { return { kind: 'sale', playerId: h.playerId, teamId: h.teamId, amount: h.amount, round: h.round, at: h.at }; }),
       selectedPlayerId: s.selectedPlayerId, liveBid: s.liveBid, pendingTeamId: s.pendingTeamId,
       bidBoard: { playerId: bb.playerId, bids: bb.bids || {}, increment: bb.increment, history: [], deskOrder: bb.deskOrder },
       audienceMode: s.audienceMode, focusTeamId: s.focusTeamId, squadAutoFlip: s.squadAutoFlip,
-      budgetSort: s.budgetSort, roundMode: s.roundMode, previewNext: s.previewNext, lowEffects: s.lowEffects,
+      budgetSort: s.budgetSort, roundMode: s.roundMode, pickOrder: s.pickOrder || null, previewNext: s.previewNext, lowEffects: s.lowEffects,
       liveSidebarTop: s.liveSidebarTop, liveSidebarBottom: s.liveSidebarBottom, soldAnimationOn: s.soldAnimationOn,
       animationFlags: s.animationFlags, animationSpeed: s.animationSpeed, unsoldIds: s.unsoldIds || [],
       displayConfig: s.displayConfig,

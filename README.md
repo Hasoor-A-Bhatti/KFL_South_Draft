@@ -1,13 +1,35 @@
-# KFL South Draft — Live
+# KCL Draft Day 2026–27 — Live
 
-The KFL South player-draft dashboard, with a live **spectator view** so people at home see exactly what the venue projector shows, including SOLD, UNSOLD and other animations.
+The Khuddam Cricket League player-draft dashboard (6 teams, 116 draft players + 24 retained), with a live **spectator view** so people at home see exactly what the venue projector shows, including SOLD, UNSOLD, PRICE MATCH and pick-order animations.
+
+It is the KFL South football draft converted to cricket: same layout, controls, projector scenes, backups and live broadcast.
 
 | URL | Who | What |
 |---|---|---|
 | `https://<your-site>.vercel.app/` | Everyone | Spectator view (read-only, follows the projector) |
 | `https://<your-site>.vercel.app/organiser` | Organiser laptop only | The original draft console + a **Go live** button |
 
-The draft engine (`source/KFL_South_Draft_FINAL_187_Players.html`) is **not modified**. It works exactly as before, fully offline, with the same autosave, undo, backups and exports. A small add-on watches the draft and sends a compact copy of it to spectators. If the internet drops, the draft carries on, and broadcasting resumes by itself when the connection returns.
+The draft dashboard (`source/KCL_Draft_2026-27.html`) is a single self-contained HTML file that works fully offline, with autosave, undo, backups and exports. A small add-on watches the draft and sends a compact copy of it to spectators.
+
+## Cricket draft rules built in
+| Rule (from the KCL Draft Day slides / Player Rankings) | How the dashboard handles it |
+|---|---|
+| 6 teams, 100M budget each, 1M base price | Budgets, desks and projector scenes are sized for 6 teams (600M league total). |
+| 4 retained players per team (24 total) | Pre-loaded on their teams as **RETAINED** (0M, count towards the squad, not in the auction pool). |
+| Categories Platinum → Bronze, Open, New player | Coloured category badge, rankings rank and the slide stats (points, matches, runs, SR, average, overs, wickets) on the operator card and projector; role / age / region for Open and new players. |
+| One **price match** per captain, used straight after bidding ends on one of their released players | Players carry their previous team. The desk shows a purple **↺ CAN MATCH** box, and the *Confirm signing* dialog offers "↺ ⟨team⟩ match" at the winning price. One per team, enforced, undoable, shown on the projector. |
+| Squads of 20–24 | Team cards show `n / 24` and "needs n more" under 20; no team can go past 24. |
+| After budgets run out: picks in turns, odd rounds random, even rounds reversed | **2 · Snake picks** draws a random order, reverses it each even round, re-draws each odd round, skips full squads, and pre-selects the team on the clock. Re-draw / skip / show-order buttons; the order is revealed on the projector. |
+
+## Updating the roster
+The dashboard is assembled from readable sources in `kcl/`:
+```
+kcl/engine.html            dashboard code (HTML/CSS/JS template)
+kcl/players.json           teams, captains, 140 players (stats, category, previous team, retained)
+kcl/assets/photos/p001.webp   player photos, named by player id (cropped from the draft slides)
+kcl/assets/crests/         team crests + KCL logo (background removed)
+```
+Edit those, then `npm run assemble` (also runs automatically on `npm run build`/Vercel) to regenerate `source/KCL_Draft_2026-27.html`. You can also open that file directly in Chrome/Edge for a fully offline draft. If the internet drops, the draft carries on, and broadcasting resumes by itself when the connection returns.
 
 ```
 Organiser laptop ──POST /api/publish (organiser key)──▶ Vercel function ──▶ Supabase (kfl_live table)
@@ -69,6 +91,7 @@ The key is remembered on that laptop; after a page reload broadcasting resumes a
 
 ## On the night
 
+- **Fresh start:** the KCL edition uses its own browser storage keys, so it never loads an old football autosave. *Official roster* reloads the 140 KCL players.
 - **Use one organiser tab on one laptop.** Two broadcasting tabs would fight over what spectators see.
 - **First visit to `/organiser` starts a fresh draft**, because it is a different web address from the old local file, so it has its own browser storage. If you prepared anything in the local file (photo crops, team edits), export a JSON backup there and import it in `/organiser` (⋯ More → ↑ Restore a saved backup). Or use **Official slides** for a clean start.
 - **Internet drops:** the panel shows *RECONNECTING*; keep drafting. Spectators see the last update and catch up automatically.
@@ -77,7 +100,7 @@ The key is remembered on that laptop; after a page reload broadcasting resumes a
 
 ## What spectators see
 - The same scene as the projector: live auction, budgets, squads, top signings, statistics, intermission, with SOLD / UNSOLD / FREE PICK / NEW RECORD / SALE REVERSED animations and bid pulses.
-- **👥 Squads button:** a panel any spectator can open at any time without affecting anyone else. It shows all 10 teams (players signed out of 15, budget left), and each team's squad in signing order with photo, position, age, region and the price paid (or **FREE PICK** for Round 2). It updates live while open and tags the latest signing.
+- **👥 Squads button:** a panel any spectator can open at any time without affecting anyone else. It shows all 6 teams (players out of 24, budget left), and each team's squad (retained players first, then signings in order) with photo, category, role and the price paid, **RETAINED** or **ROUND 2 PICK**, and a ↺ for price matches. It updates live while open and tags the latest signing.
 - The view scales to any screen; phones get a "rotate for a bigger view" hint in portrait.
 - Organiser controls, keyboard shortcuts and data editing are not available on the spectator page.
 - **Limitations:**
@@ -90,15 +113,18 @@ The key is remembered on that laptop; after a page reload broadcasting resumes a
 - Vercel Hobby is for non-commercial use.
 
 ## Privacy
-The roster includes players under 18. Every page sends `noindex`, and `robots.txt` blocks search engines, but anyone with the link can view it. Share the link within the community only, and make sure you have consent to show players' names and photos online.
+The roster includes players under 18 (some new registrations are 16–17). Every page sends `noindex`, and `robots.txt` blocks search engines, but anyone with the link can view it. Share the link within the community only, and make sure you have consent to show players' names and photos online.
 
 ## Project layout
 ```
-source/        Original dashboard (unchanged), logo, player CSV, original README
+kcl/           KCL dashboard sources: engine template, players.json, photos, crests
+source/        KCL_Draft_2026-27.html (assembled, used by the build) + the archived KFL football files
 live/          publisher.js (organiser add-on), spectator-boot.js + spectator.js (viewer)
 api/           Vercel functions: publish.js (organiser → database), state.js (backup feed)
-scripts/       build.mjs (generates public/), dev-server.mjs, check-config.mjs
+scripts/       assemble-kcl.mjs (builds the KCL HTML), build.mjs (generates public/), dev-server.mjs, check-config.mjs
 supabase/      setup.sql
 public/        Build output (generated, git-ignored)
 ```
-To update the player list or dashboard, replace the HTML in `source/` (keep the file name) and push; Vercel rebuilds automatically.
+To update the player list or dashboard, edit `kcl/` and push; Vercel re-assembles and rebuilds automatically.
+
+**Spectator event id:** the live feed now defaults to `kcl-2026-27`, so it never shows the football draft's last state. If you set `KFL_EVENT_ID` in Vercel for the football draft, remove it (or set it to `kcl-2026-27`) and redeploy.
