@@ -79,6 +79,8 @@
 '.sq-ov:hover{background:rgba(255,255,255,.07);transform:translateX(-2px)}.sq-ov img{width:34px;height:36px;object-fit:contain;flex:none}',
 '.sq-ov .n{flex:1;min-width:0}.sq-ov .n b{display:block;font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sq-ov .n small{font-size:11px;color:#8296ba}',
 '.sq-ov .m{text-align:right;font-size:10.5px;color:#8296ba;white-space:nowrap}.sq-ov .m b{display:block;font-size:15px;font-weight:750;color:#9fdcff}',
+'.sq-cap{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;border:2px solid var(--tc,#5edbff);box-shadow:0 4px 10px -4px rgba(0,0,0,.7)}.sq-ov img.sq-cap,.bd-head img.sq-cap{width:34px;height:34px}',
+'.sq-cap-big{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:center 20%;flex:none;border:2px solid var(--tc,#5edbff);box-shadow:0 8px 18px -8px rgba(0,0,0,.8)}',
 '.sq-bar{display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:6px;overflow:hidden}.sq-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#22d3ee)}',
 // ----- budget breakdown -----
 '.bd-league{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}',
@@ -175,6 +177,11 @@
     return src ? '<img class="' + cls + '" alt="" src="' + esc(src) + '">' : '';
   }
 
+  function capImg(t, cls) {
+    var src = (typeof CAPTAIN_PHOTOS !== 'undefined' && CAPTAIN_PHOTOS[t.id]) || '';
+    return src ? '<img class="' + cls + '" alt="Captain ' + esc(t.captain) + '" src="' + esc(src) + '">' : '';
+  }
+
   function teamPlayers(s, tid) {
     // Signing order: follow the sale history, then any others.
     var order = {}; (s.history || []).forEach(function (h, i) { if (h.teamId === tid) order[h.playerId] = i; });
@@ -218,7 +225,7 @@
     if (sqTeam === 'all') {
       sqBody.innerHTML = s.teams.map(function (t) {
         var n = teamPlayers(s, t.id).length, left = teamRemaining(t.id);
-        return '<button type="button" class="sq-ov" style="--tc:' + esc(t.color) + '" data-sq-team="' + esc(t.id) + '">' + crestImg(t.id, '') +
+        return '<button type="button" class="sq-ov" style="--tc:' + esc(t.color) + '" data-sq-team="' + esc(t.id) + '">' + crestImg(t.id, '') + capImg(t, 'sq-cap') +
           '<span class="n"><b>' + esc(t.name) + '</b><small>Captain ' + esc(t.captain) + ' · ' + n + '/' + target + ' players</small>' +
           '<span class="sq-bar"><i style="width:' + Math.min(100, n / target * 100) + '%"></i></span></span>' +
           '<span class="m"><b>' + esc(money(left)) + '</b>left</span></button>';
@@ -231,7 +238,7 @@
     var spent = list.reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0);
     var newest = (s.history || []).filter(function (h) { return h.teamId === t.id; }).slice(-1)[0];
     var html = '<div class="sq-team" style="--tc:' + esc(t.color) + '">' + crestImg(t.id, 'crest') +
-      '<div><h3>' + esc(t.name) + '</h3><div class="cap">Captain ' + esc(t.captain) + '</div></div></div>' +
+      '<div style="flex:1;min-width:0"><h3>' + esc(t.name) + '</h3><div class="cap">Captain ' + esc(t.captain) + '</div></div>' + capImg(t, 'sq-cap-big') + '</div>' +
       '<div class="sq-stats"><div class="sq-stat"><b>' + list.length + '/' + target + '</b><span>PLAYERS</span></div>' +
       '<div class="sq-stat"><b>' + esc(money(spent)) + '</b><span>SPENT</span></div>' +
       '<div class="sq-stat"><b>' + esc(money(teamRemaining(t.id))) + '</b><span>LEFT</span></div></div>' + teamBudgetDetail(t);
@@ -256,7 +263,7 @@
   function budgetCard(t) {
     var b = teamBudgetBreakdown(t.id), need = Math.max(0, SQUAD_MIN - b.squad);
     return '<article class="bd-team" style="--tc:' + esc(t.color) + '" data-sq-team="' + esc(t.id) + '">' +
-      '<div class="bd-head">' + crestImg(t.id, '') + '<div class="bd-name"><b>' + esc(t.name) + '</b><small>Captain ' + esc(t.captain) + '</small></div>' +
+      '<div class="bd-head">' + crestImg(t.id, '') + capImg(t, 'sq-cap') + '<div class="bd-name"><b>' + esc(t.name) + '</b><small>Captain ' + esc(t.captain) + '</small></div>' +
       '<div class="bd-left"><b>' + esc(money(b.remaining)) + '</b><small>left of ' + BUDGET + 'M</small></div></div>' +
       '<div class="bd-bar" title="Spent by category">' + budgetSegments(b, 'bd-seg') + '</div>' +
       '<div class="bd-cats">' + catLegend(b.byCat) + '</div>' +

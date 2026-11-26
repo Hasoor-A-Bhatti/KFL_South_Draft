@@ -1767,6 +1767,18 @@
    "stats": null
   },
   {
+   "id": "p117",
+   "slideNo": 117,
+   "name": "Muddasar Khan",
+   "category": "Open",
+   "rank": null,
+   "role": "Bowler",
+   "age": "18",
+   "region": "",
+   "prevTeamId": "t3",
+   "stats": null
+  },
+  {
    "id": "r01",
    "slideNo": null,
    "name": "Farhan Ahmed",

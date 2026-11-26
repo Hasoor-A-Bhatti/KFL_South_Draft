@@ -3,7 +3,8 @@
 //
 // The output is a single offline HTML file (logo, crests and player photos embedded as data URIs),
 // exactly like the original football dashboard, so "Save updated dashboard" copies keep working.
-// Edit kcl/players.json or replace a photo in kcl/assets/photos/<player id>.webp, then run:
+// Edit kcl/players.json, replace a photo in kcl/assets/photos/<player id>.webp or a captain
+// portrait in kcl/assets/captains/<team id>.webp, then run:
 //   npm run assemble
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname, extname, basename } from 'node:path';
@@ -59,12 +60,20 @@ export function assembleKcl({ quiet = false } = {}) {
     photos[id] = dataUri(resolve(photoDir, f));
   }
 
+  const captains = {};
+  const capDir = resolve(KCL, 'assets/captains');
+  if (existsSync(capDir)) for (const t of data.teams) {
+    const f = resolve(capDir, t.id + '.webp');
+    if (existsSync(f)) captains[t.id] = dataUri(f);
+  }
+
   // ---- inject ----
   const swaps = [
     ["/*@@LOGO@@*/''", js(dataUri(logo))],
     ['/*@@DATA@@*/{teams:[],players:[]}', js(data)],
     ['/*@@CRESTS@@*/{}', js(crests)],
     ['/*@@PHOTOS@@*/{}', js(photos)],
+    ['/*@@CAPTAINS@@*/{}', js(captains)],
   ];
   let html = engine;
   for (const [marker, value] of swaps) {
@@ -75,7 +84,7 @@ export function assembleKcl({ quiet = false } = {}) {
   if (!quiet) {
     const retained = data.players.filter((p) => p.retainedBy).length;
     console.log('✔ Assembled source/KCL_Draft_2026-27.html (' + (Buffer.byteLength(html) / 1048576).toFixed(1) + ' MB)');
-    console.log('  ' + data.players.length + ' players (' + (data.players.length - retained) + ' in the draft, ' + retained + ' retained) · ' + Object.keys(photos).length + ' photos · ' + data.teams.length + ' teams');
+    console.log('  ' + data.players.length + ' players (' + (data.players.length - retained) + ' in the draft, ' + retained + ' retained) · ' + Object.keys(photos).length + ' photos · ' + Object.keys(captains).length + ' captains · ' + data.teams.length + ' teams');
   }
   return KCL_OUTPUT;
 }
